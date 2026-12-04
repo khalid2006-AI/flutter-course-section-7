@@ -620,3 +620,34 @@ You are ready for the next section if you can answer these without looking:
 - [JSON:API specification](https://jsonapi.org/)
 - [REST Client extension for VS Code](https://marketplace.visualstudio.com/items?itemName=humao.rest-client)
 - [HTTP status codes on MDN](https://developer.mozilla.org/en-US/docs/Web/HTTP/Status)
+
+
+# My Task Answers
+
+## A6: The release build
+**What was missing?** The `INTERNET` permission in `android/app/src/main/AndroidManifest.xml`.
+**Why did the debug build work?** Flutter's debug mode automatically adds the `INTERNET` permission to the manifest for debugging purposes. The release build does not, so without adding it manually, the app cannot connect to the Kitsu API and will show no data.
+
+## Part C: Spot the problem
+
+**1. In Test 1 (context.go), why was the heart updated?**
+Because `context.go("/home")` completely replaces the navigation stack. When we return to Home, the `HomePage` widget is destroyed and rebuilt from scratch. You will see `Home: initState` printed in the console, meaning it re-read the favorites from SharedPreferences and updated the heart.
+
+**2. In Test 2 (context.push/pop), why is the heart still filled?**
+Because `context.push("/fav")` keeps the `HomePage` alive in the background. When we use `context.pop()`, we just reveal the exact same Home widget that was already in memory. `initState` is NOT called again (no console log), so it doesn't know that the favorite was removed on the other screen.
+
+**3. Which screen has the correct favorites?**
+The `FavPage` has the correct, updated favorites. The `HomePage` is showing an old copy (stale state) of the favorites in its memory.
+
+**4. How can you fix Test 2 using only setState/callbacks?**
+We can use `await context.push("/fav")` and then call `setState(() {})` when the user returns. This forces the `HomePage` to rebuild and re-check the favorite status. However, it's ugly because we have to manually await every navigation and refresh the whole page just to update one heart icon.
+
+**5. Would this fix work if 10 screens show favorites?**
+No. It would be a nightmare to manage. We would have to pass callbacks to every screen, wait for navigation to finish on every page, and force rebuild everything. This is why we need state management (like Provider or Riverpod) to share the state globally without manual reloading.
+## Screenshots
+![Login Screen](screenshots/login.png)
+![Home Screen](screenshots/home.png)
+![Favourites Screen](screenshots/fav.png)
+
+## Screen Recording
+[Watch the video here](https://drive.google.com/file/d/1AsKsYuzQOCEKEXLKvTUBDLTbc2WHS5vj/view?usp=sharing)
